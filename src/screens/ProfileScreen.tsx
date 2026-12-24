@@ -28,7 +28,8 @@ type ProfileNavigationProp = CompositeNavigationProp<
 
 export default function ProfileScreen() {
   const navigation = useNavigation<ProfileNavigationProp>();
-  const [userEmail, setUserEmail] = useState<string>('');
+  const [userEmail, setUserEmail] = useState('');
+  const [userUniversity, setUserUniversity] = useState('');
   const [myItems, setMyItems] = useState<LostItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -48,6 +49,9 @@ export default function ProfileScreen() {
     }
 
     setUserEmail(user.email ?? '');
+    setUserUniversity(
+      (user.user_metadata?.university as string | undefined) ?? ''
+    );
 
     const { data, error } = await supabase
       .from('lost_items')
@@ -121,7 +125,9 @@ export default function ProfileScreen() {
             </View>
             {isResolved && (
               <View style={[styles.badge, styles.resolvedBadge]}>
-                <Text style={styles.resolvedBadgeText}>Teslim Edildi</Text>
+                <Text style={styles.resolvedBadgeText}>
+                  {isLost ? 'Teslim Alındı' : 'Teslim Edildi'}
+                </Text>
               </View>
             )}
           </View>
@@ -150,6 +156,14 @@ export default function ProfileScreen() {
             <Text style={styles.profileEmail} numberOfLines={1}>
               {userEmail}
             </Text>
+            {userUniversity ? (
+              <View style={styles.uniRow}>
+                <Ionicons name="school-outline" size={14} color="#2563EB" />
+                <Text style={styles.uniText} numberOfLines={1}>
+                  {userUniversity}
+                </Text>
+              </View>
+            ) : null}
           </View>
           <TouchableOpacity style={styles.logoutBtn} onPress={handleSignOut}>
             <Ionicons name="log-out-outline" size={20} color="#DC2626" />
@@ -164,7 +178,7 @@ export default function ProfileScreen() {
           <View style={styles.statDivider} />
           <View style={styles.statBox}>
             <Text style={styles.statValue}>{resolvedCount}</Text>
-            <Text style={styles.statLabel}>Teslim Edilen</Text>
+            <Text style={styles.statLabel}>Tamamlanan</Text>
           </View>
         </View>
       </View>
@@ -228,6 +242,13 @@ const styles = StyleSheet.create({
   profileInfo: { flex: 1 },
   profileLabel: { fontSize: 12, color: '#6B7280' },
   profileEmail: { fontSize: 15, fontWeight: '700', color: '#111827', marginTop: 2 },
+  uniRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 4,
+  },
+  uniText: { fontSize: 12, fontWeight: '600', color: '#2563EB', flex: 1 },
   logoutBtn: {
     width: 40,
     height: 40,

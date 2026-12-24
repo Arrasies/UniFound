@@ -147,7 +147,7 @@ const uploadImage = async (uri: string, userId: string): Promise<string> => {
     return data.publicUrl;
   };
 
-  const handleSubmit = async () => {
+const handleSubmit = async () => {
     if (!title.trim() || !locationText.trim() || !contactInfo.trim()) {
       Alert.alert(
         'Eksik Bilgi',
@@ -167,6 +167,15 @@ const uploadImage = async (uri: string, userId: string): Promise<string> => {
         throw new Error('Oturum doğrulanamadı. Lütfen tekrar giriş yap.');
       }
 
+      const userUniversity = user.user_metadata?.university as
+        | string
+        | undefined;
+      if (!userUniversity) {
+        throw new Error(
+          'Üniversite bilgin bulunamadı. Lütfen çıkış yapıp tekrar giriş yap.'
+        );
+      }
+
       let publicImageUrl: string | null = null;
       if (imageUri) {
         publicImageUrl = await uploadImage(imageUri, user.id);
@@ -174,6 +183,7 @@ const uploadImage = async (uri: string, userId: string): Promise<string> => {
 
       const { error: insertError } = await supabase.from('lost_items').insert({
         user_id: user.id,
+        university: userUniversity,
         type,
         title: title.trim(),
         category,
@@ -193,7 +203,6 @@ const uploadImage = async (uri: string, userId: string): Promise<string> => {
       setContactInfo('');
       setDescription('');
       setImageUri(null);
-      setImageBase64(null);
       setType('lost');
       setCategory(CATEGORIES[0]);
 

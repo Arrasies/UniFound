@@ -31,6 +31,7 @@ type FilterType = 'all' | 'lost' | 'found';
 export default function FeedScreen() {
   const navigation = useNavigation<FeedNavigationProp>();
   const [items, setItems] = useState<LostItem[]>([]);
+  const [university, setUniversity] = useState('');
   const [filter, setFilter] = useState<FilterType>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -42,10 +43,24 @@ export default function FeedScreen() {
     else setLoading(true);
     setErrorMsg(null);
 
-    const { data, error } = await supabase
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    const userUni =
+      (user?.user_metadata?.university as string | undefined) ?? '';
+    setUniversity(userUni);
+
+    let query = supabase
       .from('lost_items')
       .select('*')
       .order('created_at', { ascending: false });
+
+    if (userUni) {
+      query = query.eq('university', userUni);
+    }
+
+    const { data, error } = await query;
 
     if (error) {
       setErrorMsg('İlanlar yüklenirken bir hata oluştu.');
@@ -143,6 +158,15 @@ export default function FeedScreen() {
 
   return (
     <View style={styles.container}>
+      {university ? (
+        <View style={styles.campusBanner}>
+          <Ionicons name="school-outline" size={16} color="#1D4ED8" />
+          <Text style={styles.campusText} numberOfLines={1}>
+            {university}
+          </Text>
+        </View>
+      ) : null}
+
       <View style={styles.searchContainer}>
         <Ionicons name="search-outline" size={18} color="#6B7280" />
         <TextInput
@@ -214,7 +238,7 @@ export default function FeedScreen() {
           ListEmptyComponent={
             <View style={styles.center}>
               <Ionicons name="cube-outline" size={48} color="#9CA3AF" />
-              <Text style={styles.emptyTitle}>Henüz ilan bulunamadı</Text>
+              <Text style={styles.emptyTitle}>Bu kampüste henüz ilan yok</Text>
               <Text style={styles.emptySub}>
                 Alt menüdeki "İlan Ekle" sekmesinden ilk ilanı paylaşabilirsin.
               </Text>
@@ -228,12 +252,31 @@ export default function FeedScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F3F4F6' },
+  campusBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#EFF6FF',
+    marginHorizontal: 16,
+    marginTop: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    gap: 8,
+  },
+  campusText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#1D4ED8',
+  },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
     marginHorizontal: 16,
-    marginTop: 12,
+    marginTop: 10,
     paddingHorizontal: 12,
     borderRadius: 12,
     borderWidth: 1,
