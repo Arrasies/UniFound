@@ -114,7 +114,9 @@ export default function FeedScreen() {
 
             {isResolved && (
               <View style={[styles.badge, styles.resolvedBadge]}>
-                <Text style={styles.resolvedBadgeText}>Teslim Edildi</Text>
+                <Text style={styles.resolvedBadgeText}>
+                  {isLost ? 'Teslim Alındı' : 'Teslim Edildi'}
+                </Text>
               </View>
             )}
           </View>

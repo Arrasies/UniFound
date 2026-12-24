@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../lib/supabase';
@@ -27,9 +28,30 @@ export default function ItemDetailScreen({ route, navigation }: Props) {
     });
   }, []);
 
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      supabase
+        .from('lost_items')
+        .select('*')
+        .eq('id', route.params.item.id)
+        .single()
+        .then(({ data }) => {
+          if (active && data) {
+            setItem(data as LostItem);
+          }
+        });
+      return () => {
+        active = false;
+      };
+    }, [route.params.item.id])
+  );
+
   const isOwner = currentUserId === item.user_id;
   const isLost = item.type === 'lost';
   const isResolved = item.status === 'resolved';
+  const resolvedLabel = isLost ? 'Teslim Alındı' : 'Teslim Edildi';
+  const resolvedBadgeLabel = isLost ? 'TESLİM ALINDI' : 'TESLİM EDİLDİ';
 
   const formattedDate = new Date(item.created_at).toLocaleDateString('tr-TR', {
     day: '2-digit',
@@ -133,7 +155,7 @@ export default function ItemDetailScreen({ route, navigation }: Props) {
                 isResolved ? styles.resolvedBadgeText : styles.openBadgeText,
               ]}
             >
-              {isResolved ? 'TESLİM EDİLDİ' : 'AKTİF'}
+              {isResolved ? resolvedBadgeLabel : 'AKTİF'}
             </Text>
           </View>
         </View>
@@ -179,6 +201,15 @@ export default function ItemDetailScreen({ route, navigation }: Props) {
       {isOwner && (
         <View style={styles.ownerActions}>
           <TouchableOpacity
+            style={[styles.actionBtn, styles.editBtn]}
+            onPress={() => navigation.navigate('EditItem', { item })}
+            disabled={actionLoading}
+          >
+            <Ionicons name="create-outline" size={20} color="#FFFFFF" />
+            <Text style={styles.actionBtnText}>İlanı Düzenle</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
             style={[
               styles.actionBtn,
               isResolved ? styles.reopenBtn : styles.resolveBtn,
@@ -198,7 +229,7 @@ export default function ItemDetailScreen({ route, navigation }: Props) {
                 <Text style={styles.actionBtnText}>
                   {isResolved
                     ? 'İlanı Tekrar Aktif Yap'
-                    : 'Teslim Edildi Olarak İşaretle'}
+                    : `${resolvedLabel} Olarak İşaretle`}
                 </Text>
               </>
             )}
@@ -269,8 +300,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     gap: 8,
   },
+  editBtn: { backgroundColor: '#2563EB' },
   resolveBtn: { backgroundColor: '#16A34A' },
-  reopenBtn: { backgroundColor: '#2563EB' },
+  reopenBtn: { backgroundColor: '#4F46E5' },
   deleteBtn: { backgroundColor: '#DC2626' },
   actionBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
 });

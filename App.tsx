@@ -12,6 +12,7 @@ import { MainTabParamList, RootStackParamList } from './src/types';
 
 import AuthScreen from './src/screens/AuthScreen';
 import FeedScreen from './src/screens/FeedScreen';
+import EditItemScreen from './src/screens/EditItemScreen';
 import CreateItemScreen from './src/screens/CreateItemScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import ItemDetailScreen from './src/screens/ItemDetailScreen';
@@ -100,6 +101,11 @@ export default function App() {
                 name="ItemDetail"
                 component={ItemDetailScreen}
                 options={{ title: 'İlan Detayı' }}
+              />
+              <Stack.Screen
+                name="EditItem"
+                component={EditItemScreen}
+                options={{ title: 'İlanı Düzenle' }}
               />
             </>
           ) : (

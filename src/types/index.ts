@@ -25,4 +25,5 @@ export type RootStackParamList = {
   Auth: undefined;
   MainTabs: undefined;
   ItemDetail: { item: LostItem };
+  EditItem: { item: LostItem };
 };
