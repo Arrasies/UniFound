@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { TURKEY_UNIVERSITIES } from '../data/universities';
+import { useTheme } from '../context/ThemeContext';
 
 interface Props {
   visible: boolean;
@@ -47,6 +48,7 @@ export default function UniversityPickerModal({
   onSelect,
   onClose,
 }: Props) {
+  const { colors } = useTheme();
   const [query, setQuery] = useState('');
 
   const filteredList = useMemo(() => {
@@ -62,27 +64,48 @@ export default function UniversityPickerModal({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={handleClose}>
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Üniversite Seç</Text>
-          <TouchableOpacity onPress={handleClose} style={styles.closeBtn}>
-            <Ionicons name="close" size={24} color="#111827" />
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: colors.background }]}
+      >
+        <View
+          style={[
+            styles.header,
+            { backgroundColor: colors.card, borderBottomColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.headerTitle, { color: colors.text }]}>
+            Üniversite Seç
+          </Text>
+          <TouchableOpacity
+            onPress={handleClose}
+            style={[styles.closeBtn, { backgroundColor: colors.cardElevated }]}
+          >
+            <Ionicons name="close" size={20} color={colors.text} />
           </TouchableOpacity>
         </View>
 
-        <View style={styles.searchBox}>
-          <Ionicons name="search-outline" size={18} color="#6B7280" />
+        <View
+          style={[
+            styles.searchBox,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          <Ionicons name="search-outline" size={18} color={colors.textMuted} />
           <TextInput
-            style={styles.searchInput}
+            style={[styles.searchInput, { color: colors.text }]}
             placeholder="Üniversite adı ara (örn: İnönü, ODTÜ...)"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={colors.textMuted}
             value={query}
             onChangeText={setQuery}
             autoCorrect={false}
           />
           {query.length > 0 && (
             <TouchableOpacity onPress={() => setQuery('')}>
-              <Ionicons name="close-circle" size={18} color="#9CA3AF" />
+              <Ionicons
+                name="close-circle"
+                size={18}
+                color={colors.textMuted}
+              />
             </TouchableOpacity>
           )}
         </View>
@@ -91,31 +114,58 @@ export default function UniversityPickerModal({
           data={filteredList}
           keyExtractor={(item) => item}
           keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.listContent}
           renderItem={({ item }) => {
             const isSelected = item === selectedUniversity;
             return (
               <TouchableOpacity
-                style={[styles.row, isSelected && styles.rowSelected]}
+                style={[
+                  styles.row,
+                  {
+                    backgroundColor: isSelected
+                      ? colors.primarySoft
+                      : colors.card,
+                    borderColor: isSelected
+                      ? colors.primaryBorder
+                      : colors.border,
+                  },
+                ]}
                 onPress={() => {
                   onSelect(item);
                   setQuery('');
                   onClose();
                 }}
+                activeOpacity={0.8}
               >
                 <Text
-                  style={[styles.rowText, isSelected && styles.rowTextSelected]}
+                  style={[
+                    styles.rowText,
+                    { color: isSelected ? colors.primaryText : colors.text },
+                    isSelected && styles.rowTextSelected,
+                  ]}
                 >
                   {item}
                 </Text>
                 {isSelected && (
-                  <Ionicons name="checkmark-circle" size={20} color="#2563EB" />
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={20}
+                    color={colors.primary}
+                  />
                 )}
               </TouchableOpacity>
             );
           }}
           ListEmptyComponent={
             <View style={styles.emptyBox}>
-              <Text style={styles.emptyText}>Eşleşen üniversite bulunamadı.</Text>
+              <Ionicons
+                name="school-outline"
+                size={36}
+                color={colors.textMuted}
+              />
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                Eşleşen üniversite bulunamadı.
+              </Text>
             </View>
           }
         />
@@ -125,7 +175,7 @@ export default function UniversityPickerModal({
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#FFFFFF' },
+  safeArea: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -133,32 +183,37 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
   },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#111827' },
-  closeBtn: { padding: 4 },
+  headerTitle: { fontSize: 18, fontWeight: '700' },
+  closeBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F3F4F6',
     margin: 16,
-    paddingHorizontal: 12,
-    borderRadius: 10,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    borderWidth: 1,
     gap: 8,
   },
-  searchInput: { flex: 1, paddingVertical: 10, fontSize: 15, color: '#111827' },
+  searchInput: { flex: 1, paddingVertical: 12, fontSize: 15 },
+  listContent: { paddingHorizontal: 16, paddingBottom: 24, gap: 8 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderRadius: 12,
+    borderWidth: 1,
   },
-  rowSelected: { backgroundColor: '#EFF6FF' },
-  rowText: { fontSize: 15, color: '#1F2937', flex: 1, paddingRight: 10 },
-  rowTextSelected: { color: '#2563EB', fontWeight: '700' },
-  emptyBox: { padding: 32, alignItems: 'center' },
-  emptyText: { fontSize: 14, color: '#6B7280' },
+  rowText: { fontSize: 15, flex: 1, paddingRight: 10 },
+  rowTextSelected: { fontWeight: '700' },
+  emptyBox: { padding: 40, alignItems: 'center', gap: 10 },
+  emptyText: { fontSize: 14 },
 });

@@ -6,6 +6,7 @@ import {
   Image,
   RefreshControl,
   StyleSheet,
+  Switch,
   Text,
   TouchableOpacity,
   View,
@@ -19,6 +20,7 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../lib/supabase';
+import { useTheme } from '../context/ThemeContext';
 import { LostItem, MainTabParamList, RootStackParamList } from '../types';
 
 type ProfileNavigationProp = CompositeNavigationProp<
@@ -28,6 +30,8 @@ type ProfileNavigationProp = CompositeNavigationProp<
 
 export default function ProfileScreen() {
   const navigation = useNavigation<ProfileNavigationProp>();
+  const { colors, isDark, toggleTheme } = useTheme();
+
   const [userEmail, setUserEmail] = useState('');
   const [userUniversity, setUserUniversity] = useState('');
   const [myItems, setMyItems] = useState<LostItem[]>([]);
@@ -94,15 +98,30 @@ export default function ProfileScreen() {
 
     return (
       <TouchableOpacity
-        style={styles.itemCard}
+        style={[
+          styles.itemCard,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
         activeOpacity={0.85}
         onPress={() => navigation.navigate('ItemDetail', { item })}
       >
         {item.image_url ? (
-          <Image source={{ uri: item.image_url }} style={styles.thumb} />
+          <Image
+            source={{ uri: item.image_url }}
+            style={[styles.thumb, { backgroundColor: colors.placeholderBg }]}
+          />
         ) : (
-          <View style={styles.thumbPlaceholder}>
-            <Ionicons name="image-outline" size={24} color="#9CA3AF" />
+          <View
+            style={[
+              styles.thumbPlaceholder,
+              { backgroundColor: colors.cardElevated },
+            ]}
+          >
+            <Ionicons
+              name="image-outline"
+              size={24}
+              color={colors.textMuted}
+            />
           </View>
         )}
 
@@ -111,83 +130,164 @@ export default function ProfileScreen() {
             <View
               style={[
                 styles.badge,
-                isLost ? styles.lostBadge : styles.foundBadge,
+                {
+                  backgroundColor: isLost
+                    ? colors.dangerSoft
+                    : colors.successSoft,
+                },
               ]}
             >
               <Text
                 style={[
                   styles.badgeText,
-                  isLost ? styles.lostBadgeText : styles.foundBadgeText,
+                  { color: isLost ? colors.dangerText : colors.successText },
                 ]}
               >
                 {isLost ? 'Kayıp' : 'Bulundu'}
               </Text>
             </View>
             {isResolved && (
-              <View style={[styles.badge, styles.resolvedBadge]}>
-                <Text style={styles.resolvedBadgeText}>
+              <View
+                style={[
+                  styles.badge,
+                  { backgroundColor: colors.resolvedSoft },
+                ]}
+              >
+                <Text
+                  style={[styles.badgeText, { color: colors.resolvedText }]}
+                >
                   {isLost ? 'Teslim Alındı' : 'Teslim Edildi'}
                 </Text>
               </View>
             )}
           </View>
-          <Text style={styles.itemTitle} numberOfLines={1}>
+          <Text
+            style={[styles.itemTitle, { color: colors.text }]}
+            numberOfLines={1}
+          >
             {item.title}
           </Text>
-          <Text style={styles.itemSub} numberOfLines={1}>
+          <Text
+            style={[styles.itemSub, { color: colors.textSecondary }]}
+            numberOfLines={1}
+          >
             {item.location_text}
           </Text>
         </View>
 
-        <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
+        <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
       </TouchableOpacity>
     );
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.profileCard}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View
+        style={[
+          styles.profileCard,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
         <View style={styles.profileTop}>
-          <View style={styles.avatar}>
-            <Ionicons name="person" size={26} color="#FFFFFF" />
+          <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
+            <Ionicons name="person" size={24} color="#FFFFFF" />
           </View>
           <View style={styles.profileInfo}>
-            <Text style={styles.profileLabel}>Giriş Yapılan Hesap</Text>
-            <Text style={styles.profileEmail} numberOfLines={1}>
+            <Text style={[styles.profileLabel, { color: colors.textMuted }]}>
+              Giriş Yapılan Hesap
+            </Text>
+            <Text
+              style={[styles.profileEmail, { color: colors.text }]}
+              numberOfLines={1}
+            >
               {userEmail}
             </Text>
             {userUniversity ? (
               <View style={styles.uniRow}>
-                <Ionicons name="school-outline" size={14} color="#2563EB" />
-                <Text style={styles.uniText} numberOfLines={1}>
+                <Ionicons
+                  name="school-outline"
+                  size={14}
+                  color={colors.primary}
+                />
+                <Text
+                  style={[styles.uniText, { color: colors.primaryText }]}
+                  numberOfLines={1}
+                >
                   {userUniversity}
                 </Text>
               </View>
             ) : null}
           </View>
-          <TouchableOpacity style={styles.logoutBtn} onPress={handleSignOut}>
-            <Ionicons name="log-out-outline" size={20} color="#DC2626" />
+          <TouchableOpacity
+            style={[styles.logoutBtn, { backgroundColor: colors.dangerSoft }]}
+            onPress={handleSignOut}
+          >
+            <Ionicons
+              name="log-out-outline"
+              size={20}
+              color={colors.dangerText}
+            />
           </TouchableOpacity>
         </View>
 
-        <View style={styles.statsRow}>
+        <View
+          style={[styles.statsRow, { borderTopColor: colors.border }]}
+        >
           <View style={styles.statBox}>
-            <Text style={styles.statValue}>{myItems.length}</Text>
-            <Text style={styles.statLabel}>Toplam İlan</Text>
+            <Text style={[styles.statValue, { color: colors.text }]}>
+              {myItems.length}
+            </Text>
+            <Text style={[styles.statLabel, { color: colors.textMuted }]}>
+              Toplam İlan
+            </Text>
           </View>
-          <View style={styles.statDivider} />
+          <View
+            style={[styles.statDivider, { backgroundColor: colors.border }]}
+          />
           <View style={styles.statBox}>
-            <Text style={styles.statValue}>{resolvedCount}</Text>
-            <Text style={styles.statLabel}>Tamamlanan</Text>
+            <Text style={[styles.statValue, { color: colors.text }]}>
+              {resolvedCount}
+            </Text>
+            <Text style={[styles.statLabel, { color: colors.textMuted }]}>
+              Tamamlanan
+            </Text>
           </View>
+        </View>
+
+        <View style={[styles.themeRow, { borderTopColor: colors.border }]}>
+          <View style={styles.themeLeft}>
+            <View
+              style={[
+                styles.themeIconBox,
+                { backgroundColor: colors.primarySoft },
+              ]}
+            >
+              <Ionicons
+                name={isDark ? 'moon' : 'sunny'}
+                size={17}
+                color={colors.primary}
+              />
+            </View>
+            <Text style={[styles.themeLabel, { color: colors.text }]}>
+              Karanlık Mod
+            </Text>
+          </View>
+          <Switch
+            value={isDark}
+            onValueChange={toggleTheme}
+            trackColor={{ false: colors.border, true: colors.primary }}
+            thumbColor="#FFFFFF"
+          />
         </View>
       </View>
 
-      <Text style={styles.sectionHeader}>Paylaştığım İlanlar</Text>
+      <Text style={[styles.sectionHeader, { color: colors.textSecondary }]}>
+        Paylaştığım İlanlar
+      </Text>
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#2563EB" />
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : (
         <FlatList
@@ -201,13 +301,20 @@ export default function ProfileScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => loadProfileData(true)}
+              tintColor={colors.primary}
             />
           }
           ListEmptyComponent={
             <View style={styles.center}>
-              <Ionicons name="document-text-outline" size={44} color="#9CA3AF" />
-              <Text style={styles.emptyTitle}>Henüz ilanın yok</Text>
-              <Text style={styles.emptySub}>
+              <Ionicons
+                name="document-text-outline"
+                size={44}
+                color={colors.textMuted}
+              />
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>
+                Henüz ilanın yok
+              </Text>
+              <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
                 Paylaştığın tüm kayıp ve bulundu ilanları burada listelenir.
               </Text>
             </View>
@@ -219,12 +326,12 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F3F4F6' },
+  container: { flex: 1 },
   profileCard: {
-    backgroundColor: '#FFFFFF',
     margin: 16,
-    borderRadius: 16,
+    borderRadius: 18,
     padding: 16,
+    borderWidth: 1,
     shadowColor: '#000',
     shadowOpacity: 0.05,
     shadowRadius: 8,
@@ -235,25 +342,23 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#2563EB',
     justifyContent: 'center',
     alignItems: 'center',
   },
   profileInfo: { flex: 1 },
-  profileLabel: { fontSize: 12, color: '#6B7280' },
-  profileEmail: { fontSize: 15, fontWeight: '700', color: '#111827', marginTop: 2 },
+  profileLabel: { fontSize: 12 },
+  profileEmail: { fontSize: 15, fontWeight: '700', marginTop: 2 },
   uniRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     marginTop: 4,
   },
-  uniText: { fontSize: 12, fontWeight: '600', color: '#2563EB', flex: 1 },
+  uniText: { fontSize: 12, fontWeight: '600', flex: 1 },
   logoutBtn: {
     width: 40,
     height: 40,
-    borderRadius: 10,
-    backgroundColor: '#FEE2E2',
+    borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -262,16 +367,31 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingTop: 14,
     borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
   },
   statBox: { flex: 1, alignItems: 'center' },
-  statValue: { fontSize: 20, fontWeight: '800', color: '#111827' },
-  statLabel: { fontSize: 12, color: '#6B7280', marginTop: 2 },
-  statDivider: { width: 1, backgroundColor: '#E5E7EB' },
+  statValue: { fontSize: 20, fontWeight: '800' },
+  statLabel: { fontSize: 12, marginTop: 2 },
+  statDivider: { width: 1 },
+  themeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+  },
+  themeLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  themeIconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  themeLabel: { fontSize: 14, fontWeight: '600' },
   sectionHeader: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '700',
-    color: '#374151',
     marginHorizontal: 16,
     marginBottom: 10,
   },
@@ -280,35 +400,27 @@ const styles = StyleSheet.create({
   itemCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 10,
     marginBottom: 10,
+    borderWidth: 1,
     gap: 12,
-    elevation: 1,
   },
-  thumb: { width: 64, height: 64, borderRadius: 8, backgroundColor: '#E5E7EB' },
+  thumb: { width: 64, height: 64, borderRadius: 10 },
   thumbPlaceholder: {
     width: 64,
     height: 64,
-    borderRadius: 8,
-    backgroundColor: '#F3F4F6',
+    borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
   },
   itemBody: { flex: 1 },
   badgeRow: { flexDirection: 'row', gap: 6, marginBottom: 4 },
-  badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 5 },
+  badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
   badgeText: { fontSize: 10, fontWeight: '700' },
-  lostBadge: { backgroundColor: '#FEE2E2' },
-  lostBadgeText: { color: '#B91C1C' },
-  foundBadge: { backgroundColor: '#DCFCE7' },
-  foundBadgeText: { color: '#15803D' },
-  resolvedBadge: { backgroundColor: '#E0E7FF' },
-  resolvedBadgeText: { color: '#3730A3', fontSize: 10, fontWeight: '700' },
-  itemTitle: { fontSize: 15, fontWeight: '700', color: '#111827' },
-  itemSub: { fontSize: 12, color: '#6B7280', marginTop: 2 },
+  itemTitle: { fontSize: 15, fontWeight: '700' },
+  itemSub: { fontSize: 12, marginTop: 2 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
-  emptyTitle: { fontSize: 16, fontWeight: '700', color: '#374151', marginTop: 10 },
-  emptySub: { fontSize: 13, color: '#6B7280', textAlign: 'center', marginTop: 4 },
+  emptyTitle: { fontSize: 16, fontWeight: '700', marginTop: 10 },
+  emptySub: { fontSize: 13, textAlign: 'center', marginTop: 4 },
 });

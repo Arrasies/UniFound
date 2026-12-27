@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -11,14 +12,19 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../lib/supabase';
+import { useTheme } from '../context/ThemeContext';
 import UniversityPickerModal from '../components/UniversityPickerModal';
 
 export default function AuthScreen() {
+  const { colors, isDark, toggleTheme } = useTheme();
+
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [university, setUniversity] = useState('');
   const [pickerVisible, setPickerVisible] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -37,7 +43,10 @@ export default function AuthScreen() {
     }
 
     if (!isLogin && !university) {
-      Alert.alert('Üniversite Gerekli', 'Lütfen kayıt olmak istediğin üniversiteyi seç.');
+      Alert.alert(
+        'Üniversite Gerekli',
+        'Lütfen kayıt olmak istediğin üniversiteyi seç.'
+      );
       return;
     }
 
@@ -77,182 +86,327 @@ export default function AuthScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <SafeAreaView
+      style={[styles.safe, { backgroundColor: colors.background }]}
     >
-      <ScrollView
-        contentContainerStyle={styles.container}
-        keyboardShouldPersistTaps="handled"
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.logoWrap}>
-          <View style={styles.logoCircle}>
-            <Ionicons name="search" size={34} color="#FFFFFF" />
-          </View>
-          <Text style={styles.appName}>UniFound</Text>
-          <Text style={styles.subtitle}>Kampüs Kayıp & Bulundu Eşya Platformu</Text>
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>
-            {isLogin ? 'Giriş Yap' : 'Yeni Hesap Oluştur'}
-          </Text>
-
-          <Text style={styles.label}>E-posta</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="ornek@ogrenci.edu.tr"
-            placeholderTextColor="#9CA3AF"
-            autoCapitalize="none"
-            keyboardType="email-address"
-            value={email}
-            onChangeText={setEmail}
-          />
-
-          <Text style={styles.label}>Şifre</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="En az 6 karakter"
-            placeholderTextColor="#9CA3AF"
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-          />
-
-          {!isLogin && (
-            <>
-              <Text style={styles.label}>Üniversite</Text>
-              <TouchableOpacity
-                style={styles.pickerBtn}
-                onPress={() => setPickerVisible(true)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="school-outline" size={20} color="#2563EB" />
-                <Text
-                  style={[
-                    styles.pickerBtnText,
-                    !university && styles.pickerPlaceholder,
-                  ]}
-                  numberOfLines={1}
-                >
-                  {university || 'Üniversiteni seç...'}
-                </Text>
-                <Ionicons name="chevron-down" size={18} color="#6B7280" />
-              </TouchableOpacity>
-            </>
-          )}
-
+        <View style={styles.topBar}>
           <TouchableOpacity
-            style={[styles.primaryBtn, loading && styles.disabledBtn]}
-            onPress={handleAuth}
-            disabled={loading}
+            onPress={toggleTheme}
+            style={[
+              styles.themeBtn,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+            activeOpacity={0.8}
           >
-            {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.primaryBtnText}>
-                {isLogin ? 'Giriş Yap' : 'Kayıt Ol'}
-              </Text>
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.switchBtn}
-            onPress={() => setIsLogin((prev) => !prev)}
-          >
-            <Text style={styles.switchText}>
-              {isLogin
-                ? 'Hesabın yok mu? Kayıt Ol'
-                : 'Zaten hesabın var mı? Giriş Yap'}
+            <Ionicons
+              name={isDark ? 'sunny-outline' : 'moon-outline'}
+              size={18}
+              color={colors.primary}
+            />
+            <Text style={[styles.themeBtnText, { color: colors.textSecondary }]}>
+              {isDark ? 'Açık Tema' : 'Koyu Tema'}
             </Text>
           </TouchableOpacity>
         </View>
-      </ScrollView>
 
-      <UniversityPickerModal
-        visible={pickerVisible}
-        selectedUniversity={university}
-        onSelect={setUniversity}
-        onClose={() => setPickerVisible(false)}
-      />
-    </KeyboardAvoidingView>
+        <ScrollView
+          contentContainerStyle={styles.container}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.logoWrap}>
+            <Image
+              source={require('../../assets/icon.png')}
+              style={styles.logoImage}
+            />
+            <Text style={[styles.appName, { color: colors.text }]}>
+              UniFound
+            </Text>
+            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+              Kampüs Kayıp & Bulundu Eşya Platformu
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <View
+              style={[
+                styles.segmentWrap,
+                { backgroundColor: colors.background },
+              ]}
+            >
+              <TouchableOpacity
+                style={[
+                  styles.segmentBtn,
+                  isLogin && { backgroundColor: colors.primary },
+                ]}
+                onPress={() => setIsLogin(true)}
+                activeOpacity={0.85}
+              >
+                <Text
+                  style={[
+                    styles.segmentText,
+                    { color: isLogin ? '#FFFFFF' : colors.textSecondary },
+                  ]}
+                >
+                  Giriş Yap
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.segmentBtn,
+                  !isLogin && { backgroundColor: colors.primary },
+                ]}
+                onPress={() => setIsLogin(false)}
+                activeOpacity={0.85}
+              >
+                <Text
+                  style={[
+                    styles.segmentText,
+                    { color: !isLogin ? '#FFFFFF' : colors.textSecondary },
+                  ]}
+                >
+                  Kayıt Ol
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              E-posta
+            </Text>
+            <View
+              style={[
+                styles.inputWrap,
+                {
+                  backgroundColor: colors.inputBg,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Ionicons
+                name="mail-outline"
+                size={18}
+                color={colors.textMuted}
+              />
+              <TextInput
+                style={[styles.input, { color: colors.text }]}
+                placeholder="ornek@ogrenci.edu.tr"
+                placeholderTextColor={colors.textMuted}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                value={email}
+                onChangeText={setEmail}
+              />
+            </View>
+
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              Şifre
+            </Text>
+            <View
+              style={[
+                styles.inputWrap,
+                {
+                  backgroundColor: colors.inputBg,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Ionicons
+                name="lock-closed-outline"
+                size={18}
+                color={colors.textMuted}
+              />
+              <TextInput
+                style={[styles.input, { color: colors.text }]}
+                placeholder="En az 6 karakter"
+                placeholderTextColor={colors.textMuted}
+                secureTextEntry={!showPassword}
+                value={password}
+                onChangeText={setPassword}
+              />
+              <TouchableOpacity
+                onPress={() => setShowPassword((prev) => !prev)}
+                hitSlop={8}
+              >
+                <Ionicons
+                  name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                  size={19}
+                  color={colors.textMuted}
+                />
+              </TouchableOpacity>
+            </View>
+
+            {!isLogin && (
+              <>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>
+                  Üniversite
+                </Text>
+                <TouchableOpacity
+                  style={[
+                    styles.pickerBtn,
+                    {
+                      backgroundColor: colors.inputBg,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                  onPress={() => setPickerVisible(true)}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons
+                    name="school-outline"
+                    size={19}
+                    color={colors.primary}
+                  />
+                  <Text
+                    style={[
+                      styles.pickerBtnText,
+                      { color: university ? colors.text : colors.textMuted },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {university || 'Üniversiteni seç...'}
+                  </Text>
+                  <Ionicons
+                    name="chevron-down"
+                    size={18}
+                    color={colors.textMuted}
+                  />
+                </TouchableOpacity>
+              </>
+            )}
+
+            <TouchableOpacity
+              style={[
+                styles.primaryBtn,
+                { backgroundColor: colors.primary },
+                loading && styles.disabledBtn,
+              ]}
+              onPress={handleAuth}
+              disabled={loading}
+              activeOpacity={0.85}
+            >
+              {loading ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.primaryBtnText}>
+                  {isLogin ? 'Giriş Yap' : 'Hesap Oluştur'}
+                </Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+
+        <UniversityPickerModal
+          visible={pickerVisible}
+          selectedUniversity={university}
+          onSelect={setUniversity}
+          onClose={() => setPickerVisible(false)}
+        />
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: '#F3F4F6' },
+  safe: { flex: 1 },
+  flex: { flex: 1 },
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    paddingHorizontal: 20,
+    paddingTop: 8,
+  },
+  themeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  themeBtnText: { fontSize: 12, fontWeight: '600' },
   container: {
     flexGrow: 1,
     justifyContent: 'center',
     padding: 20,
+    paddingBottom: 32,
   },
-  logoWrap: { alignItems: 'center', marginBottom: 28 },
-  logoCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    backgroundColor: '#2563EB',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 12,
+  logoWrap: { alignItems: 'center', marginBottom: 24 },
+  logoImage: {
+    width: 82,
+    height: 82,
+    borderRadius: 22,
+    marginBottom: 14,
   },
-  appName: { fontSize: 28, fontWeight: '800', color: '#111827' },
-  subtitle: { fontSize: 14, color: '#6B7280', marginTop: 4 },
+  appName: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5 },
+  subtitle: { fontSize: 14, marginTop: 4 },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    borderRadius: 20,
     padding: 20,
+    borderWidth: 1,
     shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
     elevation: 3,
   },
-  cardTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#111827',
-    marginBottom: 16,
+  segmentWrap: {
+    flexDirection: 'row',
+    borderRadius: 12,
+    padding: 4,
+    marginBottom: 20,
   },
+  segmentBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 9,
+    alignItems: 'center',
+  },
+  segmentText: { fontSize: 14, fontWeight: '700' },
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#374151',
     marginBottom: 6,
   },
-  input: {
-    backgroundColor: '#F9FAFB',
+  inputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 10,
-    paddingHorizontal: 14,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    marginBottom: 14,
+    gap: 10,
+  },
+  input: {
+    flex: 1,
     paddingVertical: 12,
     fontSize: 15,
-    color: '#111827',
-    marginBottom: 14,
   },
   pickerBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F9FAFB',
     borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 10,
-    paddingHorizontal: 14,
+    borderRadius: 12,
+    paddingHorizontal: 12,
     paddingVertical: 13,
     marginBottom: 16,
     gap: 10,
   },
-  pickerBtnText: { flex: 1, fontSize: 15, color: '#111827', fontWeight: '500' },
-  pickerPlaceholder: { color: '#9CA3AF', fontWeight: '400' },
+  pickerBtnText: { flex: 1, fontSize: 15, fontWeight: '500' },
   primaryBtn: {
-    backgroundColor: '#2563EB',
-    borderRadius: 12,
-    paddingVertical: 14,
+    borderRadius: 14,
+    paddingVertical: 15,
     alignItems: 'center',
-    marginTop: 4,
+    marginTop: 6,
   },
   disabledBtn: { opacity: 0.7 },
   primaryBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  switchBtn: { marginTop: 16, alignItems: 'center' },
-  switchText: { color: '#2563EB', fontSize: 14, fontWeight: '600' },
 });

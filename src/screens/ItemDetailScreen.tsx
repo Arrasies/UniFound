@@ -14,6 +14,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../lib/supabase';
+import { useTheme } from '../context/ThemeContext';
 import { LostItem, RootStackParamList } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ItemDetail'>;
@@ -68,6 +69,7 @@ function parseContactInfo(raw: string): ParsedContact {
 }
 
 export default function ItemDetailScreen({ route, navigation }: Props) {
+  const { colors } = useTheme();
   const [item, setItem] = useState<LostItem>(route.params.item);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -218,28 +220,50 @@ export default function ItemDetailScreen({ route, navigation }: Props) {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={styles.content}
+    >
       {item.image_url ? (
-        <Image source={{ uri: item.image_url }} style={styles.heroImage} />
+        <Image
+          source={{ uri: item.image_url }}
+          style={[styles.heroImage, { backgroundColor: colors.placeholderBg }]}
+        />
       ) : (
-        <View style={styles.heroPlaceholder}>
-          <Ionicons name="image-outline" size={56} color="#9CA3AF" />
-          <Text style={styles.placeholderText}>Fotoğraf eklenmemiş</Text>
+        <View
+          style={[
+            styles.heroPlaceholder,
+            { backgroundColor: colors.cardElevated },
+          ]}
+        >
+          <Ionicons name="image-outline" size={54} color={colors.textMuted} />
+          <Text style={[styles.placeholderText, { color: colors.textMuted }]}>
+            Fotoğraf eklenmemiş
+          </Text>
         </View>
       )}
 
-      <View style={styles.card}>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
         <View style={styles.badgeRow}>
           <View
             style={[
               styles.badge,
-              isLost ? styles.lostBadge : styles.foundBadge,
+              {
+                backgroundColor: isLost
+                  ? colors.dangerSoft
+                  : colors.successSoft,
+              },
             ]}
           >
             <Text
               style={[
                 styles.badgeText,
-                isLost ? styles.lostBadgeText : styles.foundBadgeText,
+                { color: isLost ? colors.dangerText : colors.successText },
               ]}
             >
               {isLost ? 'KAYIP EŞYA' : 'BULUNAN EŞYA'}
@@ -249,13 +273,19 @@ export default function ItemDetailScreen({ route, navigation }: Props) {
           <View
             style={[
               styles.badge,
-              isResolved ? styles.resolvedBadge : styles.openBadge,
+              {
+                backgroundColor: isResolved
+                  ? colors.resolvedSoft
+                  : colors.warningSoft,
+              },
             ]}
           >
             <Text
               style={[
                 styles.badgeText,
-                isResolved ? styles.resolvedBadgeText : styles.openBadgeText,
+                {
+                  color: isResolved ? colors.resolvedText : colors.warningText,
+                },
               ]}
             >
               {isResolved ? resolvedBadgeLabel : 'AKTİF'}
@@ -263,32 +293,66 @@ export default function ItemDetailScreen({ route, navigation }: Props) {
           </View>
         </View>
 
-        <Text style={styles.title}>{item.title}</Text>
-        <Text style={styles.dateText}>{formattedDate}</Text>
+        <Text style={[styles.title, { color: colors.text }]}>{item.title}</Text>
+        <Text style={[styles.dateText, { color: colors.textMuted }]}>
+          {formattedDate}
+        </Text>
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
         <View style={styles.infoRow}>
-          <Ionicons name="location-outline" size={20} color="#2563EB" />
+          <View
+            style={[styles.infoIconBox, { backgroundColor: colors.primarySoft }]}
+          >
+            <Ionicons
+              name="location-outline"
+              size={19}
+              color={colors.primary}
+            />
+          </View>
           <View style={styles.infoTextWrap}>
-            <Text style={styles.infoLabel}>Konum</Text>
-            <Text style={styles.infoValue}>{item.location_text}</Text>
+            <Text style={[styles.infoLabel, { color: colors.textMuted }]}>
+              Konum
+            </Text>
+            <Text style={[styles.infoValue, { color: colors.text }]}>
+              {item.location_text}
+            </Text>
           </View>
         </View>
 
         <View style={styles.infoRow}>
-          <Ionicons name="pricetag-outline" size={20} color="#2563EB" />
+          <View
+            style={[styles.infoIconBox, { backgroundColor: colors.primarySoft }]}
+          >
+            <Ionicons
+              name="pricetag-outline"
+              size={19}
+              color={colors.primary}
+            />
+          </View>
           <View style={styles.infoTextWrap}>
-            <Text style={styles.infoLabel}>Kategori</Text>
-            <Text style={styles.infoValue}>{item.category}</Text>
+            <Text style={[styles.infoLabel, { color: colors.textMuted }]}>
+              Kategori
+            </Text>
+            <Text style={[styles.infoValue, { color: colors.text }]}>
+              {item.category}
+            </Text>
           </View>
         </View>
 
         <View style={styles.infoRow}>
-          <Ionicons name="call-outline" size={20} color="#2563EB" />
+          <View
+            style={[styles.infoIconBox, { backgroundColor: colors.primarySoft }]}
+          >
+            <Ionicons name="call-outline" size={19} color={colors.primary} />
+          </View>
           <View style={styles.infoTextWrap}>
-            <Text style={styles.infoLabel}>İletişim Bilgisi</Text>
-            <Text style={styles.infoValue}>{item.contact_info}</Text>
+            <Text style={[styles.infoLabel, { color: colors.textMuted }]}>
+              İletişim Bilgisi
+            </Text>
+            <Text style={[styles.infoValue, { color: colors.text }]}>
+              {item.contact_info}
+            </Text>
           </View>
         </View>
 
@@ -296,11 +360,11 @@ export default function ItemDetailScreen({ route, navigation }: Props) {
           <View style={styles.contactBtnRow}>
             {contact.telNumber && (
               <TouchableOpacity
-                style={[styles.contactBtn, styles.callBtn]}
+                style={[styles.contactBtn, { backgroundColor: colors.primary }]}
                 onPress={handleCall}
                 activeOpacity={0.85}
               >
-                <Ionicons name="call" size={18} color="#FFFFFF" />
+                <Ionicons name="call" size={17} color="#FFFFFF" />
                 <Text style={styles.contactBtnText}>Ara</Text>
               </TouchableOpacity>
             )}
@@ -311,7 +375,7 @@ export default function ItemDetailScreen({ route, navigation }: Props) {
                 onPress={handleWhatsApp}
                 activeOpacity={0.85}
               >
-                <Ionicons name="logo-whatsapp" size={18} color="#FFFFFF" />
+                <Ionicons name="logo-whatsapp" size={17} color="#FFFFFF" />
                 <Text style={styles.contactBtnText}>WhatsApp</Text>
               </TouchableOpacity>
             )}
@@ -322,7 +386,7 @@ export default function ItemDetailScreen({ route, navigation }: Props) {
                 onPress={handleEmail}
                 activeOpacity={0.85}
               >
-                <Ionicons name="mail-outline" size={18} color="#FFFFFF" />
+                <Ionicons name="mail-outline" size={17} color="#FFFFFF" />
                 <Text style={styles.contactBtnText}>E-posta</Text>
               </TouchableOpacity>
             )}
@@ -333,7 +397,7 @@ export default function ItemDetailScreen({ route, navigation }: Props) {
                 onPress={handleInstagram}
                 activeOpacity={0.85}
               >
-                <Ionicons name="logo-instagram" size={18} color="#FFFFFF" />
+                <Ionicons name="logo-instagram" size={17} color="#FFFFFF" />
                 <Text style={styles.contactBtnText}>Instagram</Text>
               </TouchableOpacity>
             )}
@@ -342,9 +406,17 @@ export default function ItemDetailScreen({ route, navigation }: Props) {
 
         {item.description ? (
           <>
-            <View style={styles.divider} />
-            <Text style={styles.sectionTitle}>Açıklama</Text>
-            <Text style={styles.description}>{item.description}</Text>
+            <View
+              style={[styles.divider, { backgroundColor: colors.border }]}
+            />
+            <Text
+              style={[styles.sectionTitle, { color: colors.textSecondary }]}
+            >
+              Açıklama
+            </Text>
+            <Text style={[styles.description, { color: colors.text }]}>
+              {item.description}
+            </Text>
           </>
         ) : null}
       </View>
@@ -352,9 +424,10 @@ export default function ItemDetailScreen({ route, navigation }: Props) {
       {isOwner && (
         <View style={styles.ownerActions}>
           <TouchableOpacity
-            style={[styles.actionBtn, styles.editBtn]}
+            style={[styles.actionBtn, { backgroundColor: colors.primary }]}
             onPress={() => navigation.navigate('EditItem', { item })}
             disabled={actionLoading}
+            activeOpacity={0.85}
           >
             <Ionicons name="create-outline" size={20} color="#FFFFFF" />
             <Text style={styles.actionBtnText}>İlanı Düzenle</Text>
@@ -363,10 +436,13 @@ export default function ItemDetailScreen({ route, navigation }: Props) {
           <TouchableOpacity
             style={[
               styles.actionBtn,
-              isResolved ? styles.reopenBtn : styles.resolveBtn,
+              {
+                backgroundColor: isResolved ? '#4F46E5' : colors.success,
+              },
             ]}
             onPress={handleToggleStatus}
             disabled={actionLoading}
+            activeOpacity={0.85}
           >
             {actionLoading ? (
               <ActivityIndicator color="#FFFFFF" />
@@ -391,9 +467,10 @@ export default function ItemDetailScreen({ route, navigation }: Props) {
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.actionBtn, styles.deleteBtn]}
+            style={[styles.actionBtn, { backgroundColor: colors.danger }]}
             onPress={handleDelete}
             disabled={actionLoading}
+            activeOpacity={0.85}
           >
             <Ionicons name="trash-outline" size={20} color="#FFFFFF" />
             <Text style={styles.actionBtnText}>İlanı Sil</Text>
@@ -405,56 +482,53 @@ export default function ItemDetailScreen({ route, navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F3F4F6' },
-  content: { paddingBottom: 32 },
-  heroImage: { width: '100%', height: 280, backgroundColor: '#E5E7EB' },
+  container: { flex: 1 },
+  content: { paddingBottom: 36 },
+  heroImage: { width: '100%', height: 280 },
   heroPlaceholder: {
     width: '100%',
-    height: 220,
-    backgroundColor: '#E5E7EB',
+    height: 210,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  placeholderText: { color: '#6B7280', marginTop: 8, fontSize: 14 },
+  placeholderText: { marginTop: 8, fontSize: 14 },
   card: {
-    backgroundColor: '#FFFFFF',
     margin: 16,
-    borderRadius: 16,
+    borderRadius: 20,
     padding: 18,
+    borderWidth: 1,
     shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
     elevation: 2,
   },
   badgeRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6 },
-  badgeText: { fontSize: 11, fontWeight: '800' },
-  lostBadge: { backgroundColor: '#FEE2E2' },
-  lostBadgeText: { color: '#B91C1C' },
-  foundBadge: { backgroundColor: '#DCFCE7' },
-  foundBadgeText: { color: '#15803D' },
-  openBadge: { backgroundColor: '#FEF3C7' },
-  openBadgeText: { color: '#B45309' },
-  resolvedBadge: { backgroundColor: '#E0E7FF' },
-  resolvedBadgeText: { color: '#3730A3' },
-  title: { fontSize: 22, fontWeight: '800', color: '#111827' },
-  dateText: { fontSize: 12, color: '#6B7280', marginTop: 4 },
-  divider: { height: 1, backgroundColor: '#E5E7EB', marginVertical: 14 },
+  badge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 },
+  badgeText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.3 },
+  title: { fontSize: 22, fontWeight: '800', letterSpacing: -0.3 },
+  dateText: { fontSize: 12, marginTop: 4 },
+  divider: { height: 1, marginVertical: 16 },
   infoRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: 12,
-    marginBottom: 12,
+    marginBottom: 14,
+  },
+  infoIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   infoTextWrap: { flex: 1 },
-  infoLabel: { fontSize: 12, color: '#6B7280' },
-  infoValue: { fontSize: 15, fontWeight: '600', color: '#111827', marginTop: 2 },
+  infoLabel: { fontSize: 12 },
+  infoValue: { fontSize: 15, fontWeight: '600', marginTop: 2 },
   contactBtnRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
-    marginTop: 4,
-    marginBottom: 4,
+    marginTop: 6,
   },
   contactBtn: {
     flex: 1,
@@ -462,35 +536,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 11,
+    paddingVertical: 12,
     paddingHorizontal: 14,
-    borderRadius: 10,
+    borderRadius: 12,
     gap: 7,
   },
-  callBtn: { backgroundColor: '#2563EB' },
   whatsappBtn: { backgroundColor: '#16A34A' },
-  emailBtn: { backgroundColor: '#4B5563' },
+  emailBtn: { backgroundColor: '#475569' },
   instagramBtn: { backgroundColor: '#E1306C' },
   contactBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#374151',
-    marginBottom: 6,
-  },
-  description: { fontSize: 15, color: '#374151', lineHeight: 22 },
+  sectionTitle: { fontSize: 13, fontWeight: '700', marginBottom: 6 },
+  description: { fontSize: 15, lineHeight: 22 },
   ownerActions: { paddingHorizontal: 16, gap: 10 },
   actionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 12,
+    paddingVertical: 15,
+    borderRadius: 14,
     gap: 8,
   },
-  editBtn: { backgroundColor: '#2563EB' },
-  resolveBtn: { backgroundColor: '#16A34A' },
-  reopenBtn: { backgroundColor: '#4F46E5' },
-  deleteBtn: { backgroundColor: '#DC2626' },
   actionBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
 });

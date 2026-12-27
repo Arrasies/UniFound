@@ -1,4 +1,3 @@
-import { File } from 'expo-file-system';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -18,6 +17,7 @@ import { useNavigation } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../lib/supabase';
+import { useTheme } from '../context/ThemeContext';
 import { ItemType, MainTabParamList } from '../types';
 
 const CATEGORIES = [
@@ -29,37 +29,11 @@ const CATEGORIES = [
   'Diğer',
 ];
 
-const BASE64_CHARS =
-  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-const BASE64_LOOKUP = new Uint8Array(256);
-for (let i = 0; i < BASE64_CHARS.length; i++) {
-  BASE64_LOOKUP[BASE64_CHARS.charCodeAt(i)] = i;
-}
-
-function base64ToArrayBuffer(base64: string): ArrayBuffer {
-  const raw = base64.includes(',') ? base64.split(',')[1] : base64;
-  const clean = raw.replace(/[^A-Za-z0-9+/]/g, '');
-  const len = clean.length;
-  const bytes = new Uint8Array(Math.floor((len * 3) / 4));
-
-  let p = 0;
-  for (let i = 0; i < len; i += 4) {
-    const c1 = BASE64_LOOKUP[clean.charCodeAt(i)];
-    const c2 = BASE64_LOOKUP[clean.charCodeAt(i + 1)];
-    const c3 = i + 2 < len ? BASE64_LOOKUP[clean.charCodeAt(i + 2)] : 0;
-    const c4 = i + 3 < len ? BASE64_LOOKUP[clean.charCodeAt(i + 3)] : 0;
-
-    bytes[p++] = (c1 << 2) | (c2 >> 4);
-    if (p < bytes.length) bytes[p++] = ((c2 & 15) << 4) | (c3 >> 2);
-    if (p < bytes.length) bytes[p++] = ((c3 & 3) << 6) | c4;
-  }
-  return bytes.buffer;
-}
-
 type CreateNavProp = BottomTabNavigationProp<MainTabParamList, 'CreateItem'>;
 
 export default function CreateItemScreen() {
   const navigation = useNavigation<CreateNavProp>();
+  const { colors } = useTheme();
 
   const [type, setType] = useState<ItemType>('lost');
   const [title, setTitle] = useState('');
@@ -68,7 +42,6 @@ export default function CreateItemScreen() {
   const [contactInfo, setContactInfo] = useState('');
   const [description, setDescription] = useState('');
   const [imageUri, setImageUri] = useState<string | null>(null);
-  const [imageBase64, setImageBase64] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const pickFromCamera = async () => {
@@ -85,13 +58,11 @@ export default function CreateItemScreen() {
       mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [4, 3],
-      quality: 0.6,
-      base64: true,
+      quality: 0.7,
     });
 
     if (!result.canceled && result.assets[0]) {
       setImageUri(result.assets[0].uri);
-      setImageBase64(result.assets[0].base64 ?? null);
     }
   };
 
@@ -109,17 +80,15 @@ export default function CreateItemScreen() {
       mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [4, 3],
-      quality: 0.6,
-      base64: true,
+      quality: 0.7,
     });
 
     if (!result.canceled && result.assets[0]) {
       setImageUri(result.assets[0].uri);
-      setImageBase64(result.assets[0].base64 ?? null);
     }
   };
 
-const uploadImage = async (uri: string, userId: string): Promise<string> => {
+  const uploadImage = async (uri: string, userId: string): Promise<string> => {
     const rawExt = uri.split('.').pop()?.toLowerCase() ?? 'jpg';
     const fileExt = rawExt === 'png' || rawExt === 'webp' ? rawExt : 'jpg';
     const contentType = fileExt === 'jpg' ? 'image/jpeg' : `image/${fileExt}`;
@@ -127,7 +96,11 @@ const uploadImage = async (uri: string, userId: string): Promise<string> => {
     const filePath = `${userId}/${fileName}`;
 
     const formData = new FormData();
-    formData.append('file', new File(uri));
+    formData.append('file', {
+      uri,
+      name: fileName,
+      type: contentType,
+    } as unknown as Blob);
 
     const { error: uploadError } = await supabase.storage
       .from('item-images')
@@ -143,11 +116,10 @@ const uploadImage = async (uri: string, userId: string): Promise<string> => {
       .from('item-images')
       .getPublicUrl(filePath);
 
-    console.log('YUKLENEN URL:', data.publicUrl);
     return data.publicUrl;
   };
 
-const handleSubmit = async () => {
+  const handleSubmit = async () => {
     if (!title.trim() || !locationText.trim() || !contactInfo.trim()) {
       Alert.alert(
         'Eksik Bilgi',
@@ -219,160 +191,285 @@ const handleSubmit = async () => {
 
   return (
     <KeyboardAvoidingView
-      style={styles.flex}
+      style={[styles.flex, { backgroundColor: colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
-        style={styles.container}
+        style={styles.flex}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.label}>İlan Türü</Text>
-        <View style={styles.typeRow}>
-          <TouchableOpacity
-            style={[
-              styles.typeBtn,
-              type === 'lost' && styles.typeBtnLostActive,
-            ]}
-            onPress={() => setType('lost')}
-          >
-            <Ionicons
-              name="help-circle-outline"
-              size={18}
-              color={type === 'lost' ? '#FFFFFF' : '#B91C1C'}
-            />
-            <Text
-              style={[
-                styles.typeBtnText,
-                type === 'lost' && styles.typeBtnTextActive,
-              ]}
-            >
-              Eşyam Kayboldu
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.typeBtn,
-              type === 'found' && styles.typeBtnFoundActive,
-            ]}
-            onPress={() => setType('found')}
-          >
-            <Ionicons
-              name="checkmark-circle-outline"
-              size={18}
-              color={type === 'found' ? '#FFFFFF' : '#15803D'}
-            />
-            <Text
-              style={[
-                styles.typeBtnText,
-                type === 'found' && styles.typeBtnTextActive,
-              ]}
-            >
-              Eşya Buldum
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        <Text style={styles.label}>Fotoğraf</Text>
-        {imageUri ? (
-          <View style={styles.previewWrap}>
-            <Image source={{ uri: imageUri }} style={styles.previewImage} />
+        <View
+          style={[
+            styles.sectionCard,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            İlan Türü
+          </Text>
+          <View style={styles.typeRow}>
             <TouchableOpacity
-              style={styles.removePhotoBtn}
-              onPress={() => {
-                setImageUri(null);
-                setImageBase64(null);
-              }}
+              style={[
+                styles.typeBtn,
+                {
+                  backgroundColor:
+                    type === 'lost' ? colors.danger : colors.inputBg,
+                  borderColor:
+                    type === 'lost' ? colors.danger : colors.border,
+                },
+              ]}
+              onPress={() => setType('lost')}
+              activeOpacity={0.85}
             >
-              <Ionicons name="close" size={18} color="#FFFFFF" />
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <View style={styles.photoBtnRow}>
-            <TouchableOpacity style={styles.photoBtn} onPress={pickFromCamera}>
-              <Ionicons name="camera-outline" size={24} color="#2563EB" />
-              <Text style={styles.photoBtnText}>Kamerayla Çek</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.photoBtn} onPress={pickFromGallery}>
-              <Ionicons name="images-outline" size={24} color="#2563EB" />
-              <Text style={styles.photoBtnText}>Galeriden Seç</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        <Text style={styles.label}>Başlık *</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Örn: Siyah Bluetooth Kulaklık"
-          placeholderTextColor="#9CA3AF"
-          value={title}
-          onChangeText={setTitle}
-        />
-
-        <Text style={styles.label}>Kategori</Text>
-        <View style={styles.categoryWrap}>
-          {CATEGORIES.map((cat) => {
-            const selected = category === cat;
-            return (
-              <TouchableOpacity
-                key={cat}
-                style={[styles.catChip, selected && styles.catChipActive]}
-                onPress={() => setCategory(cat)}
+              <Ionicons
+                name="help-circle-outline"
+                size={18}
+                color={type === 'lost' ? '#FFFFFF' : colors.dangerText}
+              />
+              <Text
+                style={[
+                  styles.typeBtnText,
+                  { color: type === 'lost' ? '#FFFFFF' : colors.text },
+                ]}
               >
+                Eşyam Kayboldu
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.typeBtn,
+                {
+                  backgroundColor:
+                    type === 'found' ? colors.success : colors.inputBg,
+                  borderColor:
+                    type === 'found' ? colors.success : colors.border,
+                },
+              ]}
+              onPress={() => setType('found')}
+              activeOpacity={0.85}
+            >
+              <Ionicons
+                name="checkmark-circle-outline"
+                size={18}
+                color={type === 'found' ? '#FFFFFF' : colors.successText}
+              />
+              <Text
+                style={[
+                  styles.typeBtnText,
+                  { color: type === 'found' ? '#FFFFFF' : colors.text },
+                ]}
+              >
+                Eşya Buldum
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Fotoğraf
+          </Text>
+          {imageUri ? (
+            <View style={styles.previewWrap}>
+              <Image
+                source={{ uri: imageUri }}
+                style={[
+                  styles.previewImage,
+                  { backgroundColor: colors.placeholderBg },
+                ]}
+              />
+              <TouchableOpacity
+                style={styles.removePhotoBtn}
+                onPress={() => setImageUri(null)}
+              >
+                <Ionicons name="close" size={18} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View style={styles.photoBtnRow}>
+              <TouchableOpacity
+                style={[
+                  styles.photoBtn,
+                  {
+                    backgroundColor: colors.primarySoft,
+                    borderColor: colors.primaryBorder,
+                  },
+                ]}
+                onPress={pickFromCamera}
+                activeOpacity={0.8}
+              >
+                <Ionicons
+                  name="camera-outline"
+                  size={24}
+                  color={colors.primary}
+                />
                 <Text
-                  style={[
-                    styles.catChipText,
-                    selected && styles.catChipTextActive,
-                  ]}
+                  style={[styles.photoBtnText, { color: colors.primaryText }]}
                 >
-                  {cat}
+                  Kamerayla Çek
                 </Text>
               </TouchableOpacity>
-            );
-          })}
+
+              <TouchableOpacity
+                style={[
+                  styles.photoBtn,
+                  {
+                    backgroundColor: colors.primarySoft,
+                    borderColor: colors.primaryBorder,
+                  },
+                ]}
+                onPress={pickFromGallery}
+                activeOpacity={0.8}
+              >
+                <Ionicons
+                  name="images-outline"
+                  size={24}
+                  color={colors.primary}
+                />
+                <Text
+                  style={[styles.photoBtnText, { color: colors.primaryText }]}
+                >
+                  Galeriden Seç
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
         </View>
 
-        <Text style={styles.label}>Konum / Fakülte *</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Örn: Mühendislik Fakültesi B Blok Kantini"
-          placeholderTextColor="#9CA3AF"
-          value={locationText}
-          onChangeText={setLocationText}
-        />
+        <View
+          style={[
+            styles.sectionCard,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Başlık *
+          </Text>
+          <TextInput
+            style={[
+              styles.input,
+              {
+                backgroundColor: colors.inputBg,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
+            placeholder="Örn: Siyah Bluetooth Kulaklık"
+            placeholderTextColor={colors.textMuted}
+            value={title}
+            onChangeText={setTitle}
+          />
 
-        <Text style={styles.label}>İletişim Bilgisi *</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Telefon, Instagram veya öğrenci e-postası"
-          placeholderTextColor="#9CA3AF"
-          value={contactInfo}
-          onChangeText={setContactInfo}
-        />
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Kategori
+          </Text>
+          <View style={styles.categoryWrap}>
+            {CATEGORIES.map((cat) => {
+              const selected = category === cat;
+              return (
+                <TouchableOpacity
+                  key={cat}
+                  style={[
+                    styles.catChip,
+                    {
+                      backgroundColor: selected
+                        ? colors.primary
+                        : colors.inputBg,
+                      borderColor: selected ? colors.primary : colors.border,
+                    },
+                  ]}
+                  onPress={() => setCategory(cat)}
+                  activeOpacity={0.8}
+                >
+                  <Text
+                    style={[
+                      styles.catChipText,
+                      { color: selected ? '#FFFFFF' : colors.textSecondary },
+                    ]}
+                  >
+                    {cat}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
 
-        <Text style={styles.label}>Açıklama (İsteğe bağlı)</Text>
-        <TextInput
-          style={[styles.input, styles.textArea]}
-          placeholder="Eşyanın ayırt edici özelliklerini veya teslim yerini yazabilirsin..."
-          placeholderTextColor="#9CA3AF"
-          multiline
-          numberOfLines={4}
-          textAlignVertical="top"
-          value={description}
-          onChangeText={setDescription}
-        />
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Konum / Fakülte *
+          </Text>
+          <TextInput
+            style={[
+              styles.input,
+              {
+                backgroundColor: colors.inputBg,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
+            placeholder="Örn: Mühendislik Fakültesi B Blok Kantini"
+            placeholderTextColor={colors.textMuted}
+            value={locationText}
+            onChangeText={setLocationText}
+          />
+
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            İletişim Bilgisi *
+          </Text>
+          <TextInput
+            style={[
+              styles.input,
+              {
+                backgroundColor: colors.inputBg,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
+            placeholder="Telefon, @instagram veya e-posta"
+            placeholderTextColor={colors.textMuted}
+            value={contactInfo}
+            onChangeText={setContactInfo}
+          />
+
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Açıklama (İsteğe bağlı)
+          </Text>
+          <TextInput
+            style={[
+              styles.input,
+              styles.textArea,
+              {
+                backgroundColor: colors.inputBg,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
+            placeholder="Eşyanın ayırt edici özelliklerini veya teslim yerini yazabilirsin..."
+            placeholderTextColor={colors.textMuted}
+            multiline
+            numberOfLines={4}
+            textAlignVertical="top"
+            value={description}
+            onChangeText={setDescription}
+          />
+        </View>
 
         <TouchableOpacity
-          style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
+          style={[
+            styles.submitBtn,
+            { backgroundColor: colors.primary },
+            submitting && styles.submitBtnDisabled,
+          ]}
           onPress={handleSubmit}
           disabled={submitting}
+          activeOpacity={0.85}
         >
           {submitting ? (
             <ActivityIndicator color="#FFFFFF" />
           ) : (
-            <Text style={styles.submitBtnText}>İlanı Yayınla</Text>
+            <>
+              <Ionicons name="paper-plane-outline" size={18} color="#FFFFFF" />
+              <Text style={styles.submitBtnText}>İlanı Yayınla</Text>
+            </>
           )}
         </TouchableOpacity>
       </ScrollView>
@@ -382,16 +479,19 @@ const handleSubmit = async () => {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { flex: 1, backgroundColor: '#F3F4F6' },
-  content: { padding: 16, paddingBottom: 40 },
+  content: { padding: 16, paddingBottom: 40, gap: 14 },
+  sectionCard: {
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+  },
   label: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#374151',
     marginBottom: 8,
-    marginTop: 6,
+    marginTop: 4,
   },
-  typeRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
+  typeRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
   typeBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -400,34 +500,26 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 12,
     borderRadius: 12,
-    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#D1D5DB',
   },
-  typeBtnLostActive: { backgroundColor: '#DC2626', borderColor: '#DC2626' },
-  typeBtnFoundActive: { backgroundColor: '#16A34A', borderColor: '#16A34A' },
-  typeBtnText: { fontSize: 14, fontWeight: '700', color: '#374151' },
-  typeBtnTextActive: { color: '#FFFFFF' },
-  photoBtnRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
+  typeBtnText: { fontSize: 13, fontWeight: '700' },
+  photoBtnRow: { flexDirection: 'row', gap: 10 },
   photoBtn: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#93C5FD',
-    borderRadius: 12,
+    borderRadius: 14,
     paddingVertical: 20,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  photoBtnText: { fontSize: 13, fontWeight: '600', color: '#2563EB' },
-  previewWrap: { position: 'relative', marginBottom: 12 },
+  photoBtnText: { fontSize: 13, fontWeight: '600' },
+  previewWrap: { position: 'relative' },
   previewImage: {
     width: '100%',
     height: 200,
-    borderRadius: 12,
-    backgroundColor: '#E5E7EB',
+    borderRadius: 14,
   },
   removePhotoBtn: {
     position: 'absolute',
@@ -436,45 +528,39 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(17, 24, 39, 0.75)',
+    backgroundColor: 'rgba(15, 23, 42, 0.78)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   input: {
-    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 15,
-    color: '#111827',
-    marginBottom: 10,
+    marginBottom: 12,
   },
-  textArea: { minHeight: 96 },
+  textArea: { minHeight: 96, marginBottom: 0 },
   categoryWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginBottom: 10,
+    marginBottom: 14,
   },
   catChip: {
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#D1D5DB',
   },
-  catChipActive: { backgroundColor: '#2563EB', borderColor: '#2563EB' },
-  catChipText: { fontSize: 13, fontWeight: '600', color: '#374151' },
-  catChipTextActive: { color: '#FFFFFF' },
+  catChipText: { fontSize: 13, fontWeight: '600' },
   submitBtn: {
-    backgroundColor: '#2563EB',
-    borderRadius: 12,
-    paddingVertical: 15,
+    flexDirection: 'row',
+    borderRadius: 14,
+    paddingVertical: 16,
     alignItems: 'center',
-    marginTop: 12,
+    justifyContent: 'center',
+    gap: 8,
   },
   submitBtnDisabled: { opacity: 0.7 },
   submitBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },

@@ -16,6 +16,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../lib/supabase';
+import { useTheme } from '../context/ThemeContext';
 import { ItemType, RootStackParamList } from '../types';
 
 const CATEGORIES = [
@@ -31,6 +32,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'EditItem'>;
 
 export default function EditItemScreen({ route, navigation }: Props) {
   const { item } = route.params;
+  const { colors } = useTheme();
 
   const [type, setType] = useState<ItemType>(item.type);
   const [title, setTitle] = useState(item.title);
@@ -178,160 +180,288 @@ export default function EditItemScreen({ route, navigation }: Props) {
 
   return (
     <KeyboardAvoidingView
-      style={styles.flex}
+      style={[styles.flex, { backgroundColor: colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
-        style={styles.container}
+        style={styles.flex}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.label}>İlan Türü</Text>
-        <View style={styles.typeRow}>
-          <TouchableOpacity
-            style={[
-              styles.typeBtn,
-              type === 'lost' && styles.typeBtnLostActive,
-            ]}
-            onPress={() => setType('lost')}
-          >
-            <Ionicons
-              name="help-circle-outline"
-              size={18}
-              color={type === 'lost' ? '#FFFFFF' : '#B91C1C'}
-            />
-            <Text
-              style={[
-                styles.typeBtnText,
-                type === 'lost' && styles.typeBtnTextActive,
-              ]}
-            >
-              Eşyam Kayboldu
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.typeBtn,
-              type === 'found' && styles.typeBtnFoundActive,
-            ]}
-            onPress={() => setType('found')}
-          >
-            <Ionicons
-              name="checkmark-circle-outline"
-              size={18}
-              color={type === 'found' ? '#FFFFFF' : '#15803D'}
-            />
-            <Text
-              style={[
-                styles.typeBtnText,
-                type === 'found' && styles.typeBtnTextActive,
-              ]}
-            >
-              Eşya Buldum
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        <Text style={styles.label}>Fotoğraf</Text>
-        {previewUri ? (
-          <View style={styles.previewWrap}>
-            <Image source={{ uri: previewUri }} style={styles.previewImage} />
+        <View
+          style={[
+            styles.sectionCard,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            İlan Türü
+          </Text>
+          <View style={styles.typeRow}>
             <TouchableOpacity
-              style={styles.removePhotoBtn}
-              onPress={() => {
-                setNewImageUri(null);
-                setExistingImageUrl(null);
-              }}
+              style={[
+                styles.typeBtn,
+                {
+                  backgroundColor:
+                    type === 'lost' ? colors.danger : colors.inputBg,
+                  borderColor:
+                    type === 'lost' ? colors.danger : colors.border,
+                },
+              ]}
+              onPress={() => setType('lost')}
+              activeOpacity={0.85}
             >
-              <Ionicons name="close" size={18} color="#FFFFFF" />
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <View style={styles.photoBtnRow}>
-            <TouchableOpacity style={styles.photoBtn} onPress={pickFromCamera}>
-              <Ionicons name="camera-outline" size={24} color="#2563EB" />
-              <Text style={styles.photoBtnText}>Kamerayla Çek</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.photoBtn} onPress={pickFromGallery}>
-              <Ionicons name="images-outline" size={24} color="#2563EB" />
-              <Text style={styles.photoBtnText}>Galeriden Seç</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        <Text style={styles.label}>Başlık *</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Örn: Siyah Bluetooth Kulaklık"
-          placeholderTextColor="#9CA3AF"
-          value={title}
-          onChangeText={setTitle}
-        />
-
-        <Text style={styles.label}>Kategori</Text>
-        <View style={styles.categoryWrap}>
-          {CATEGORIES.map((cat) => {
-            const selected = category === cat;
-            return (
-              <TouchableOpacity
-                key={cat}
-                style={[styles.catChip, selected && styles.catChipActive]}
-                onPress={() => setCategory(cat)}
+              <Ionicons
+                name="help-circle-outline"
+                size={18}
+                color={type === 'lost' ? '#FFFFFF' : colors.dangerText}
+              />
+              <Text
+                style={[
+                  styles.typeBtnText,
+                  { color: type === 'lost' ? '#FFFFFF' : colors.text },
+                ]}
               >
+                Eşyam Kayboldu
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.typeBtn,
+                {
+                  backgroundColor:
+                    type === 'found' ? colors.success : colors.inputBg,
+                  borderColor:
+                    type === 'found' ? colors.success : colors.border,
+                },
+              ]}
+              onPress={() => setType('found')}
+              activeOpacity={0.85}
+            >
+              <Ionicons
+                name="checkmark-circle-outline"
+                size={18}
+                color={type === 'found' ? '#FFFFFF' : colors.successText}
+              />
+              <Text
+                style={[
+                  styles.typeBtnText,
+                  { color: type === 'found' ? '#FFFFFF' : colors.text },
+                ]}
+              >
+                Eşya Buldum
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Fotoğraf
+          </Text>
+          {previewUri ? (
+            <View style={styles.previewWrap}>
+              <Image
+                source={{ uri: previewUri }}
+                style={[
+                  styles.previewImage,
+                  { backgroundColor: colors.placeholderBg },
+                ]}
+              />
+              <TouchableOpacity
+                style={styles.removePhotoBtn}
+                onPress={() => {
+                  setNewImageUri(null);
+                  setExistingImageUrl(null);
+                }}
+              >
+                <Ionicons name="close" size={18} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View style={styles.photoBtnRow}>
+              <TouchableOpacity
+                style={[
+                  styles.photoBtn,
+                  {
+                    backgroundColor: colors.primarySoft,
+                    borderColor: colors.primaryBorder,
+                  },
+                ]}
+                onPress={pickFromCamera}
+                activeOpacity={0.8}
+              >
+                <Ionicons
+                  name="camera-outline"
+                  size={24}
+                  color={colors.primary}
+                />
                 <Text
-                  style={[
-                    styles.catChipText,
-                    selected && styles.catChipTextActive,
-                  ]}
+                  style={[styles.photoBtnText, { color: colors.primaryText }]}
                 >
-                  {cat}
+                  Kamerayla Çek
                 </Text>
               </TouchableOpacity>
-            );
-          })}
+
+              <TouchableOpacity
+                style={[
+                  styles.photoBtn,
+                  {
+                    backgroundColor: colors.primarySoft,
+                    borderColor: colors.primaryBorder,
+                  },
+                ]}
+                onPress={pickFromGallery}
+                activeOpacity={0.8}
+              >
+                <Ionicons
+                  name="images-outline"
+                  size={24}
+                  color={colors.primary}
+                />
+                <Text
+                  style={[styles.photoBtnText, { color: colors.primaryText }]}
+                >
+                  Galeriden Seç
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
         </View>
 
-        <Text style={styles.label}>Konum / Fakülte *</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Örn: Mühendislik Fakültesi B Blok Kantini"
-          placeholderTextColor="#9CA3AF"
-          value={locationText}
-          onChangeText={setLocationText}
-        />
+        <View
+          style={[
+            styles.sectionCard,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Başlık *
+          </Text>
+          <TextInput
+            style={[
+              styles.input,
+              {
+                backgroundColor: colors.inputBg,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
+            placeholder="Örn: Siyah Bluetooth Kulaklık"
+            placeholderTextColor={colors.textMuted}
+            value={title}
+            onChangeText={setTitle}
+          />
 
-        <Text style={styles.label}>İletişim Bilgisi *</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Telefon, Instagram veya öğrenci e-postası"
-          placeholderTextColor="#9CA3AF"
-          value={contactInfo}
-          onChangeText={setContactInfo}
-        />
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Kategori
+          </Text>
+          <View style={styles.categoryWrap}>
+            {CATEGORIES.map((cat) => {
+              const selected = category === cat;
+              return (
+                <TouchableOpacity
+                  key={cat}
+                  style={[
+                    styles.catChip,
+                    {
+                      backgroundColor: selected
+                        ? colors.primary
+                        : colors.inputBg,
+                      borderColor: selected ? colors.primary : colors.border,
+                    },
+                  ]}
+                  onPress={() => setCategory(cat)}
+                  activeOpacity={0.8}
+                >
+                  <Text
+                    style={[
+                      styles.catChipText,
+                      { color: selected ? '#FFFFFF' : colors.textSecondary },
+                    ]}
+                  >
+                    {cat}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
 
-        <Text style={styles.label}>Açıklama (İsteğe bağlı)</Text>
-        <TextInput
-          style={[styles.input, styles.textArea]}
-          placeholder="Eşyanın ayırt edici özelliklerini veya teslim yerini yazabilirsin..."
-          placeholderTextColor="#9CA3AF"
-          multiline
-          numberOfLines={4}
-          textAlignVertical="top"
-          value={description}
-          onChangeText={setDescription}
-        />
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Konum / Fakülte *
+          </Text>
+          <TextInput
+            style={[
+              styles.input,
+              {
+                backgroundColor: colors.inputBg,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
+            placeholder="Örn: Mühendislik Fakültesi B Blok Kantini"
+            placeholderTextColor={colors.textMuted}
+            value={locationText}
+            onChangeText={setLocationText}
+          />
+
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            İletişim Bilgisi *
+          </Text>
+          <TextInput
+            style={[
+              styles.input,
+              {
+                backgroundColor: colors.inputBg,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
+            placeholder="Telefon, @instagram veya e-posta"
+            placeholderTextColor={colors.textMuted}
+            value={contactInfo}
+            onChangeText={setContactInfo}
+          />
+
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Açıklama (İsteğe bağlı)
+          </Text>
+          <TextInput
+            style={[
+              styles.input,
+              styles.textArea,
+              {
+                backgroundColor: colors.inputBg,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
+            placeholder="Eşyanın ayırt edici özelliklerini veya teslim yerini yazabilirsin..."
+            placeholderTextColor={colors.textMuted}
+            multiline
+            numberOfLines={4}
+            textAlignVertical="top"
+            value={description}
+            onChangeText={setDescription}
+          />
+        </View>
 
         <TouchableOpacity
-          style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
+          style={[
+            styles.saveBtn,
+            { backgroundColor: colors.primary },
+            saving && styles.saveBtnDisabled,
+          ]}
           onPress={handleSave}
           disabled={saving}
+          activeOpacity={0.85}
         >
           {saving ? (
             <ActivityIndicator color="#FFFFFF" />
           ) : (
-            <Text style={styles.saveBtnText}>Değişiklikleri Kaydet</Text>
+            <>
+              <Ionicons name="save-outline" size={18} color="#FFFFFF" />
+              <Text style={styles.saveBtnText}>Değişiklikleri Kaydet</Text>
+            </>
           )}
         </TouchableOpacity>
       </ScrollView>
@@ -341,16 +471,19 @@ export default function EditItemScreen({ route, navigation }: Props) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { flex: 1, backgroundColor: '#F3F4F6' },
-  content: { padding: 16, paddingBottom: 40 },
+  content: { padding: 16, paddingBottom: 40, gap: 14 },
+  sectionCard: {
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+  },
   label: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#374151',
     marginBottom: 8,
-    marginTop: 6,
+    marginTop: 4,
   },
-  typeRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
+  typeRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
   typeBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -359,34 +492,26 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 12,
     borderRadius: 12,
-    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#D1D5DB',
   },
-  typeBtnLostActive: { backgroundColor: '#DC2626', borderColor: '#DC2626' },
-  typeBtnFoundActive: { backgroundColor: '#16A34A', borderColor: '#16A34A' },
-  typeBtnText: { fontSize: 14, fontWeight: '700', color: '#374151' },
-  typeBtnTextActive: { color: '#FFFFFF' },
-  photoBtnRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
+  typeBtnText: { fontSize: 13, fontWeight: '700' },
+  photoBtnRow: { flexDirection: 'row', gap: 10 },
   photoBtn: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#93C5FD',
-    borderRadius: 12,
+    borderRadius: 14,
     paddingVertical: 20,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  photoBtnText: { fontSize: 13, fontWeight: '600', color: '#2563EB' },
-  previewWrap: { position: 'relative', marginBottom: 12 },
+  photoBtnText: { fontSize: 13, fontWeight: '600' },
+  previewWrap: { position: 'relative' },
   previewImage: {
     width: '100%',
     height: 200,
-    borderRadius: 12,
-    backgroundColor: '#E5E7EB',
+    borderRadius: 14,
   },
   removePhotoBtn: {
     position: 'absolute',
@@ -395,45 +520,39 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(17, 24, 39, 0.75)',
+    backgroundColor: 'rgba(15, 23, 42, 0.78)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   input: {
-    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 15,
-    color: '#111827',
-    marginBottom: 10,
+    marginBottom: 12,
   },
-  textArea: { minHeight: 96 },
+  textArea: { minHeight: 96, marginBottom: 0 },
   categoryWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginBottom: 10,
+    marginBottom: 14,
   },
   catChip: {
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#D1D5DB',
   },
-  catChipActive: { backgroundColor: '#2563EB', borderColor: '#2563EB' },
-  catChipText: { fontSize: 13, fontWeight: '600', color: '#374151' },
-  catChipTextActive: { color: '#FFFFFF' },
+  catChipText: { fontSize: 13, fontWeight: '600' },
   saveBtn: {
-    backgroundColor: '#2563EB',
-    borderRadius: 12,
-    paddingVertical: 15,
+    flexDirection: 'row',
+    borderRadius: 14,
+    paddingVertical: 16,
     alignItems: 'center',
-    marginTop: 12,
+    justifyContent: 'center',
+    gap: 8,
   },
   saveBtnDisabled: { opacity: 0.7 },
   saveBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
